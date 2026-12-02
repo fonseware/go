@@ -3,7 +3,7 @@ name: Build redirect JSON
 on:
   push:
     paths:
-      - "redirects.csv"
+      - ".redirects/redirects.csv"
       - ".github/workflows/copy.yml"
   workflow_dispatch:
 
@@ -17,25 +17,62 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Convert pipe-delimited CSV to JSON
+      - name: Convert redirects CSV to JSON
         run: |
           python3 - <<'PY'
           import csv
           import json
+          import re
+          from pathlib import Path
+          from urllib.parse import urlsplit
 
-          with open("redirects.csv", newline="", encoding="utf-8") as source:
-              rows = csv.DictReader(source, delimiter="|")
-              redirects = []
-              for row in rows:
-                  redirects.append({
-                      "id": row["id"].strip(),
-                      "url": row["url"].strip(),
-                      "tags": [tag.strip() for tag in row.get("tags", "").split(";") if tag.strip()]
-                  })
+          source_path = Path(".redirects/redirects.csv")
+          output_path = Path("redirects.json")
+          required_columns = {"id", "url", "tags"}
+          redirects = []
+          seen_ids = set()
 
-          with open("redirects.json", "w", encoding="utf-8") as target:
-              json.dump(redirects, target, indent=2, ensure_ascii=False)
-              target.write("\\n")
+          with source_path.open(newline="", encoding="utf-8-sig") as source:
+              reader = csv.DictReader(source, delimiter="|")
+              columns = set(reader.fieldnames or [])
+              missing = required_columns - columns
+              if missing:
+                  raise SystemExit(
+                      "CSV is missing required column(s): " + ", ".join(sorted(missing))
+                  )
+
+              for line_number, row in enumerate(reader, start=2):
+                  if None in row:
+                      raise SystemExit(f"Unexpected extra column on CSV line {line_number}.")
+
+                  redirect_id = (row.get("id") or "").strip()
+                  destination = (row.get("url") or "").strip()
+                  raw_tags = row.get("tags") or ""
+                  tags = [tag.strip() for tag in raw_tags.split(";") if tag.strip()]
+
+                  if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", redirect_id):
+                      raise SystemExit(
+                          f"Invalid redirect id on CSV line {line_number}: {redirect_id!r}"
+                      )
+
+                  normalized_id = redirect_id.casefold()
+                  if normalized_id in seen_ids:
+                      raise SystemExit(f"Duplicate redirect id: {redirect_id!r}")
+                  seen_ids.add(normalized_id)
+
+                  parsed_url = urlsplit(destination)
+                  if parsed_url.scheme not in {"http", "https"} or not parsed_url.netloc:
+                      raise SystemExit(
+                          f"Invalid HTTP(S) destination on CSV line {line_number}: {destination!r}"
+                      )
+
+                  redirects.append({"id": redirect_id, "url": destination, "tags": tags})
+
+          output_path.write_text(
+              json.dumps(redirects, indent=2, ensure_ascii=False) + "\n",
+              encoding="utf-8",
+          )
+          print(f"Generated {output_path} with {len(redirects)} redirect(s).")
           PY
 
       - name: Commit generated JSON
@@ -46,4 +83,6 @@ jobs:
             git add redirects.json
             git commit -m "chore: regenerate redirects.json"
             git push
+          else
+            echo "redirects.json is already up to date."
           fi

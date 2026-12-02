@@ -3,68 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>redirector</title>
+  <meta name="robots" content="noindex, nofollow">
+  <title>Fonseware Redirect</title>
 </head>
 <body>
-  <main id="app">loading...</main>
-  <script>
-    const REDIRECTS_FILE = "./redirects.json";
-    const FALLBACK_URL = "https://fonseware.com/";
-
-    async function main() {
-      const app = document.getElementById("app");
-      const url = new URL(location.href);
-      const key = (url.searchParams.get("u") || url.pathname.slice(1)).replace(/\/$/, "");
-
-      if (key.toLowerCase() === "redirects") {
-        document.title = "redirects";
-        const response = await fetch(REDIRECTS_FILE, { cache: "no-store" });
-        if (!response.ok) throw new Error("Could not load redirect list.");
-        const redirects = await response.json();
-
-        const heading = document.createElement("h1");
-        heading.textContent = "redirects";
-        const list = document.createElement("ul");
-
-        redirects.forEach((item) => {
-          const li = document.createElement("li");
-          const link = document.createElement("a");
-          link.href = `/${encodeURIComponent(item.id)}`;
-          link.textContent = `/${item.id}`;
-          li.append(link, document.createTextNode(` — ${item.url}`));
-          list.append(li);
-        });
-
-        app.replaceChildren(heading, list);
-        return;
-      }
-
-      const response = await fetch(REDIRECTS_FILE, { cache: "no-store" });
-      if (!response.ok) throw new Error("Could not load redirects.");
-      const redirects = await response.json();
-      const match = redirects.find(
-        (item) => item.id.toLowerCase() === key.toLowerCase()
-      );
-      const destination = match?.url || FALLBACK_URL;
-
-      const message = match
-        ? `Continue to ${destination}?`
-        : key
-          ? `"${key}" was not found. Go to ${FALLBACK_URL}?`
-          : `Go to ${FALLBACK_URL}?`;
-
-      if (window.confirm(message)) {
-        window.location.replace(destination);
-      } else {
-        app.textContent = "redirect cancelled.";
-      }
-    }
-
-    main().catch((error) => {
-      console.error(error);
-      document.getElementById("app").textContent = "redirect error.";
-      window.alert("Unable to load the redirect list.");
-    });
-  </script>
+  <script src="/redirect.js"></script>
 </body>
 </html>

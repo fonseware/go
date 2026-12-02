@@ -3,7 +3,7 @@ name: Sync index.html to 404.html
 on:
   push:
     paths:
-      - 'index.html'
+      - "index.html"
 
 permissions:
   contents: write
@@ -11,21 +11,21 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repo
+      - name: Check out repository
         uses: actions/checkout@v4
 
       - name: Copy index.html to 404.html
         run: cp index.html 404.html
 
-      - name: Commit changes
+      - name: Commit synced 404 page
         run: |
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-
-          git add 404.html
-          git diff --cached --quiet || git commit -m "auto: sync index.html to 404.html"
-
-      - name: Push changes
-        run: git push
+          if ! git diff --quiet -- 404.html; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add 404.html
+            git commit -m "chore: sync 404 page"
+            git push
+          else
+            echo "404.html is already up to date."
+          fi

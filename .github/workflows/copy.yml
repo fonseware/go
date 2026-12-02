@@ -1,0 +1,49 @@
+name: Build redirect JSON
+
+on:
+  push:
+    paths:
+      - "redirects.csv"
+      - ".github/workflows/build-redirects.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Convert pipe-delimited CSV to JSON
+        run: |
+          python3 - <<'PY'
+          import csv
+          import json
+
+          with open("redirects.csv", newline="", encoding="utf-8") as source:
+              rows = csv.DictReader(source, delimiter="|")
+              redirects = []
+              for row in rows:
+                  redirects.append({
+                      "id": row["id"].strip(),
+                      "url": row["url"].strip(),
+                      "tags": [tag.strip() for tag in row.get("tags", "").split(";") if tag.strip()]
+                  })
+
+          with open("redirect.json", "w", encoding="utf-8") as target:
+              json.dump(redirects, target, indent=2, ensure_ascii=False)
+              target.write("\\n")
+          PY
+
+      - name: Commit generated JSON
+        run: |
+          if ! git diff --quiet -- redirect.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add redirect.json
+            git commit -m "chore: regenerate redirect.json"
+            git push
+          fi

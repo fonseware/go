@@ -2,21 +2,35 @@
   {
     "id": "status",
     "url": "https://status.fonseware.com/",
-    "tags": ["status"]
+    "tags": [
+      "status"
+    ]
   },
   {
     "id": "links",
     "url": "https://linktr.ee/shannonf0nseka",
-    "tags": ["links", "my page"]
+    "tags": [
+      "links",
+      "my page"
+    ]
   },
   {
     "id": "my",
     "url": "https://my.fonseware.com/",
-    "tags": ["account", "user accounts", "my account", "fonseware account"]
+    "tags": [
+      "account",
+      "user accounts",
+      "my account",
+      "fonseware account"
+    ]
   },
   {
     "id": "vod",
     "url": "https://vod.fonseware.com/",
-    "tags": ["video", "vod", "live streams"]
+    "tags": [
+      "video",
+      "vod",
+      "live streams"
+    ]
   }
 ]
